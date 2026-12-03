@@ -6,7 +6,7 @@
   const Q = new URLSearchParams(location.search);
   const SPEED = Math.max(1, Number(Q.get('speed')) || 1); // ?speed=30 makes the timer run 30x faster (handy for demos)
   const FIXED_DATE = null;                                  // set to 'Fri, Nov 13th' to freeze the date shown on Home
-  const STORE = 'break-proto-v1';
+  const STORE = 'break-proto-v2';
   const DESIGN_W = 402, DESIGN_H = 874, MIN_H = 790;
 
   const APPS = [
@@ -30,7 +30,7 @@
   const S = {
     screen: 'home',
     helpFrom: 'home',
-    paused: new Set(saved.paused || ['tiktok', 'instagram', 'snapchat']),
+    paused: new Set(saved.paused || []),
     custom: saved.custom || '',
     last: saved.last || { when: 'Yesterday', min: 25, tries: 2, apps: ['tiktok', 'instagram'], custom: '' },
     durKey: null,
@@ -43,6 +43,7 @@
     focus: null,
     pulled: null,
     summary: null,
+    why: null,
   };
   let brk = saved.brk || null; // {start,end,min,apps:[],custom,tries}
 
@@ -197,6 +198,7 @@
     /* 5 / 5.1 Break complete */
     done() {
       const s = S.summary || { min: 25, tries: 1, longest: 22 };
+      if (s.early) return doneEarlyView(s);
       const f = (t) => `<button class="chip${S.focus === t ? ' sel' : ''}" data-a="focus" data-v="${t}">${t}</button>`;
       const p = (t, w) => `<button class="chip pill-chip${w ? ' ' + w : ''}${S.pulled === t ? ' sel' : ''}" data-a="pulled" data-v="${t}">${t}</button>`;
       return `<button class="back" data-a="home">${chev}<span>${S.focus ? 'Home' : 'Back'}</span></button>` +
@@ -229,6 +231,24 @@
         `<button class="cta" data-a="help-back">Got it</button>`;
     },
   };
+  function doneEarlyView(s) {
+    const w = (t, c) => `<button class="chip pill-chip${c ? ' ' + c : ''}${S.why === t ? ' sel' : ''}" data-a="why" data-v="${t}">${t}</button>`;
+    const p = (t, c) => `<button class="chip pill-chip${c ? ' ' + c : ''}${S.pulled === t ? ' sel' : ''}" data-a="pulled" data-v="${t}">${t}</button>`;
+    const f = s.focused < 1 ? '<1' : s.focused;
+    return `<button class="back" data-a="home">${chev}<span>${S.why ? 'Home' : 'Back'}</span></button>` +
+      `<h1 class="h1">Break Ended Early</h1>` +
+      `<p class="sub" style="top:135px;white-space:normal;width:330px;line-height:18.5px">You focused for ${f} of ${s.min} minutes. Every bit counts!</p>` +
+      `<div class="stat" style="left:26px"><b>${f}</b><span>min focused</span></div>` +
+      `<div class="stat" style="left:141px"><b>${s.tries}</b><span>${plural(s.tries, 'try to use<br>paused app', 'tries to use<br>paused apps')}</span></div>` +
+      `<div class="stat" style="left:257px"><b>${s.left}</b><span>min left<br>in your Break</span></div>` +
+      `<p class="sub" style="top:311px">Why did you end early?</p>` +
+      `<div class="rows3 light" style="top:332px">${w('Emergency')}${w('Tired')}${w('Finished')}</div>` +
+      `<div class="rows2 light" style="top:389px">${w('Need a break', 'w140')}${w('Other')}</div>` +
+      `<p class="sub" style="top:461px">What pulled you away?</p>` +
+      `<div class="rows3 light" style="top:490px">${p('Bored')}${p('Stuck')}${p('Habit')}</div>` +
+      `<div class="rows2 light" style="top:547px">${p('Notification', 'w140')}${p('Not sure')}</div>` +
+      `<button class="cta" data-a="home">Done</button>`;
+  }
   const DARK = new Set(['break', 'paused']);
 
   /* ------------------------------------------------------------------ sheets */
@@ -271,7 +291,7 @@
     S.screen = name;
     const el = $('#screen');
     el.className = `screen ${DARK.has(name) ? 'dark' : 'light'}${opts.noAnim ? '' : ' enter'}`;
-    el.innerHTML = `<div class="col">${VIEW[name]()}</div>`;
+    el.innerHTML = `<div class="col">${VIEW[name]()}<button class="exit" data-a="exit-app"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l6 6M9 3l-6 6"/></svg>Exit app</button></div>`;
     syncChrome();
     updateTimers();
   }
@@ -300,10 +320,17 @@
     toast('Try it: swipe up from the bottom to go to your home screen', 4200, true);
   }
 
-  function finishBreak() {
+  function finishBreak(early) {
     if (!brk) return;
     const min = brk.min, tries = brk.tries;
-    S.summary = { min, tries, longest: Math.max(1, Math.round((min * 22) / 25)) };
+    if (early) {
+      const doneMs = Math.min(brk.min * 60000, virtualNow() - brk.start);
+      const leftMs = Math.max(0, brk.end - virtualNow());
+      S.summary = { early: true, min, tries, focused: Math.floor(doneMs / 60000), left: Math.ceil(leftMs / 60000) };
+    } else {
+      S.summary = { min, tries, longest: Math.max(1, Math.round((min * 22) / 25)) };
+    }
+    S.why = null;
     S.last = { when: 'Today', min, tries, apps: brk.apps.slice(), custom: brk.custom };
     brk = null; S.focus = null; S.pulled = null;
     persist();
@@ -445,8 +472,9 @@
       closeSheet();
     },
     'end-early'() { openSheet('end'); },
-    'end-confirm'() { finishBreak(); },
+    'end-confirm'() { finishBreak(true); },
     'go-phone'() { openHomeScreen(); },
+    'exit-app'() { openHomeScreen(); },
     study() { show('break'); },
     reason(btn) {
       S.pulled = S.pulled === btn.dataset.v ? null : btn.dataset.v;
@@ -455,6 +483,11 @@
     focus(btn) {
       S.focus = btn.dataset.v;
       $$('[data-a=focus]').forEach((c) => c.classList.toggle('sel', c.dataset.v === S.focus));
+      const b = $('.back span'); if (b) b.textContent = 'Home';
+    },
+    why(btn) {
+      S.why = btn.dataset.v;
+      $$('[data-a=why]').forEach((c) => c.classList.toggle('sel', c.dataset.v === S.why));
       const b = $('.back span'); if (b) b.textContent = 'Home';
     },
     pulled(btn) {
@@ -499,7 +532,8 @@
       app('translate', 'Translate'), app('books', 'Books'), app('tips', 'Tips'),
     ],
   ];
-  const DOCK = [app('messages', 'Messages'), app('slack', 'Slack'), app('threads', 'Threads', { social: true }), app('safari', 'Safari')];
+  const dockApps = () => [app('messages', 'Messages'), brk ? app('slack', 'Slack') : app('break', 'Break'), app('threads', 'Threads', { social: true }), app('safari', 'Safari')];
+  I.break = `<svg viewBox="0 0 60 60" width="60" height="60" aria-hidden="true"><rect width="60" height="60" fill="#2B7599"/><circle cx="30" cy="30" r="19" fill="#1A4056" stroke="#F2F8FE" stroke-width="3"/><path d="M30 30L30 12A18 18 0 0 0 19.400 15.400z" fill="#152F41"/><circle cx="30" cy="30" r="3.500" fill="#F2F8FE"/></svg>`;
   const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 
   function isLocked(it) {
@@ -530,12 +564,11 @@
       `<div class="pager" id="pager">${pages}</div>` +
       `<div class="dots">${dots}</div>` +
       `<button class="search" data-x="search">${mag}<span>Search</span></button>` +
-      `<div class="dock"><div class="grid">${DOCK.map((it) => appHTML(it)).join('')}</div></div>` +
+      `<div class="dock"><div class="grid">${dockApps().map((it) => appHTML(it)).join('')}</div></div>` +
       (brk ? `<button class="tpill" data-x="pill">${stopwatch}<span data-t="pill">${timeNow()} min Left</span></button>` : '');
   }
 
   function openHomeScreen() {
-    if (!brk) return;
     if (S.sheet) closeSheet(true);
     S.phone = true;
     S.page = 0;
@@ -583,8 +616,9 @@
     if (e.target.closest('[data-x=search]')) return;
     const a = e.target.closest('.app');
     if (!a) return;
+    if (a.dataset.id === 'break') { closeHomeScreen(); show(brk ? 'break' : 'home'); return; }
     if (a.dataset.lock === '1') {
-      const all = PAGES.flat().concat(DOCK);
+      const all = PAGES.flat().concat(dockApps());
       const it = all.find((x) => x.id === a.dataset.id);
       if (it) openPausedApp(it);
     } else {

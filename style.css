@@ -215,3 +215,7 @@ html.device #home .status{display:flex;position:absolute;left:0;right:0;top:0;he
 }
 .tpill svg{width:19px;height:21px;flex:none}
 @keyframes pillIn{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+.light .pill-chip.sel{border-color:var(--accent)}
+
+.exit{position:absolute;left:34px;top:14px;height:28px;padding:0 12px 0 10px;border-radius:14px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--link);background:#fff;border:1px solid var(--light);z-index:5}
+.dark .exit{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#C9DDEB}
