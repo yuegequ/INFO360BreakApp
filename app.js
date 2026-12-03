@@ -518,21 +518,21 @@
       app('photos', 'Photos'), app('camera', 'Camera'), app('phone', 'Phone'), app('onepassword', '1Password'),
       app('calendar', 'Calendar'), app('maps', 'Maps'), app('notion', 'Notion'), app('tot', 'Tot'),
       app('music', 'Music'), app('overcast', 'Overcast'), app('audible', 'Audible'), app('bear', 'Bear'),
-      app('nytimes', 'NYTimes'), app('news', 'News'), app('economist', 'Economist'), app('matter', 'Matter'),
+      app('tiktok', 'TikTok', { social: true, key: 'tiktok' }), app('snapchat', 'Snapchat', { social: true, key: 'snapchat' }),
+      app('pinterest', 'Pinterest', { social: true, key: 'pinterest' }), app('facebook', 'Facebook', { social: true, key: 'facebook' }),
       app('mail', 'Mail'), app('espn', 'ESPN'), app('reeder', 'Reeder'), app('instagram', 'Instagram', { social: true, key: 'instagram' }),
     ],
     [ // page 2: more social apps + everyday apps
-      app('tiktok', 'TikTok', { social: true, key: 'tiktok' }), app('snapchat', 'Snapchat', { social: true, key: 'snapchat' }),
-      app('pinterest', 'Pinterest', { social: true, key: 'pinterest' }), app('facebook', 'Facebook', { social: true, key: 'facebook' }),
       app('youtube', 'YouTube', { social: true }), app('x', 'X', { social: true }),
       app('reddit', 'Reddit', { social: true }), app('discord', 'Discord', { social: true }),
-      app('whatsapp', 'WhatsApp', { social: true }), app('weather', 'Weather'), app('clock', 'Clock'), app('notes', 'Notes'),
+      app('whatsapp', 'WhatsApp', { social: true }), app('nytimes', 'NYTimes'), app('news', 'News'), app('economist', 'Economist'),
+      app('matter', 'Matter'), app('weather', 'Weather'), app('clock', 'Clock'), app('notes', 'Notes'),
       app('reminders', 'Reminders'), app('settings', 'Settings'), app('files', 'Files'), app('wallet', 'Wallet'),
       app('appstore', 'App Store'), app('podcasts', 'Podcasts'), app('health', 'Health'), app('stocks', 'Stocks'),
       app('translate', 'Translate'), app('books', 'Books'), app('tips', 'Tips'),
     ],
   ];
-  const dockApps = () => [app('messages', 'Messages'), brk ? app('slack', 'Slack') : app('break', 'Break'), app('threads', 'Threads', { social: true }), app('safari', 'Safari')];
+  const dockApps = () => [app('messages', 'Messages'), app('break', 'Break'), app('threads', 'Threads', { social: true }), app('safari', 'Safari')];
   I.break = `<svg viewBox="0 0 60 60" width="60" height="60" aria-hidden="true"><rect width="60" height="60" fill="#2B7599"/><circle cx="30" cy="30" r="19" fill="#1A4056" stroke="#F2F8FE" stroke-width="3"/><path d="M30 30L30 12A18 18 0 0 0 19.400 15.400z" fill="#152F41"/><circle cx="30" cy="30" r="3.500" fill="#F2F8FE"/></svg>`;
   const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 
