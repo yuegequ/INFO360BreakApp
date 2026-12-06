@@ -43,14 +43,14 @@
     focus: null,
     pulled: null,
     summary: null,
-    why: null,
+    used: !!saved.used || Q.get('returning') === '1',
   };
   let brk = saved.brk || null; // {start,end,min,apps:[],custom,tries}
 
   function persist() {
     try {
       localStorage.setItem(STORE, JSON.stringify({
-        paused: [...S.paused], custom: S.custom, last: S.last, brk,
+        paused: [...S.paused], custom: S.custom, last: S.last, used: S.used, brk,
       }));
     } catch (e) { /* private mode etc. */ }
   }
@@ -116,13 +116,18 @@
   const VIEW = {
     /* 0 / 0.1 Home */
     home() {
+      const first = !S.used && !brk;
+      const stats = first
+        ? `<div class="t" style="left:45px;top:190px;font-size:30.5px;line-height:38px;font-weight:800">Get started!</div>` +
+          `<div class="t" style="left:45px;top:235px;font-size:15px;line-height:18px;font-weight:600;color:var(--gray)">Click “Break”</div>` +
+          `<div class="bars empty"><i></i><i></i><i></i><i></i><i></i><i></i></div>`
+        : `<div class="t" style="left:45px;top:190px;font-size:30.5px;line-height:38px;font-weight:800">3h 13 min</div>` +
+          `<div class="t" style="left:45px;top:235px;font-size:15px;line-height:18px;font-weight:600;color:var(--gray)">Social Media Apps: 1h 48 min</div>` +
+          `<div class="bars"><i style="height:28px"></i><i class="d" style="height:54px"></i><i class="d" style="height:71px"></i><i style="height:37px"></i><i style="height:17px"></i><i class="d" style="height:54px"></i></div>`;
       const top = `<div class="t" style="left:26px;top:59px;font-size:15px;line-height:18px;font-weight:500;color:var(--link)">${dateLabel()}</div>` +
         `<button class="q" data-a="help" aria-label="Help">?</button><h1 class="h1">Today</h1>` +
         `<div class="card" style="top:148px;height:219px"></div>` +
-        `<div class="t" style="left:45px;top:164px;font-size:15px;line-height:18px;font-weight:500;color:var(--gray)">Screentime</div>` +
-        `<div class="t" style="left:45px;top:190px;font-size:30.5px;line-height:38px;font-weight:800">3h 13 min</div>` +
-        `<div class="t" style="left:45px;top:235px;font-size:15px;line-height:18px;font-weight:600;color:var(--gray)">Social Media Apps: 1h 48 min</div>` +
-        `<div class="bars"><i style="height:28px"></i><i class="d" style="height:54px"></i><i class="d" style="height:71px"></i><i style="height:37px"></i><i style="height:17px"></i><i class="d" style="height:54px"></i></div>`;
+        `<div class="t" style="left:45px;top:164px;font-size:15px;line-height:18px;font-weight:500;color:var(--gray)">Screentime</div>` + stats;
       if (brk) {
         return top +
           `<div class="blue-card" style="top:386px;height:224px">` +
@@ -132,11 +137,12 @@
           `<button class="btn-white" data-a="back-break" style="top:147px">Back to Break</button></div>`;
       }
       const L = S.last;
-      return top +
-        `<div class="blue-card" style="top:386px;height:153px">` +
+      const blue = `<div class="blue-card" style="top:386px;height:153px">` +
         `<div class="t" style="left:19px;top:19px;font-size:20px;line-height:24px;font-weight:700">Ready to Study?</div>` +
         `<div class="t" style="left:19px;top:48px;font-size:15px;line-height:18px;font-weight:500">Pause the apps that distract you.</div>` +
-        `<button class="btn-white" data-a="to-start" style="top:84px">Break</button></div>` +
+        `<button class="btn-white" data-a="to-start" style="top:84px">Break</button></div>`;
+      if (first) return top + blue + `<button class="edit" data-a="edit-apps" style="top:558px">Edit Paused Apps</button>`;
+      return top + blue +
         `<div class="card" style="top:558px;height:128px"></div>` +
         `<div class="t" style="left:44px;top:571px;font-size:15px;line-height:18px;font-weight:600;color:var(--gray);white-space:normal;width:300px">Note: Last break was ${L.when}, ${L.min}<br>min, ${L.tries} ${plural(L.tries, 'try', 'tries')} on paused apps</div>` +
         `<button class="tap-repeat" data-a="repeat" style="top:623px;left:53px">Tap to Repeat</button>` +
@@ -145,11 +151,18 @@
 
     /* 1 Pick essential apps */
     pick() {
+      const rows = APPS.map((a, i) => {
+        const on = S.paused.has(a.k);
+        return `<div class="trow" style="top:${261 + i * 62}px" data-a="tog" data-k="${a.k}">` +
+          `<span class="tl">${appLabel(a.k)}</span>` +
+          `<span class="tg${on ? ' on' : ''}"><i>${on ? 'Paused' : 'Open'}</i></span></div>`;
+      }).join('');
       return header('Home', 'home') +
         `<h1 class="h1">What do you want<br>to Pause during<br>Break?</h1>` +
         `<p class="sub small" style="top:209px;font-weight:500">These apps will be paused during your Break.<br>Consider: What tends to distract you?</p>` +
-        `<div class="grid2" style="top:261px">${appChips('pick')}</div>` +
-        `<p class="sub small" style="top:455px">Not on the list? Add it in “Other”</p>` +
+        rows +
+        `<p class="sub small" style="top:640px">Not on the list? Add it in “Other”</p>` +
+        `<button class="cta btn-soft" data-a="to-start" style="bottom:95px">Start a Break</button>` +
         `<button class="cta" data-a="home">Done</button>`;
     },
 
@@ -177,8 +190,9 @@
         `<div class="t" style="left:0;right:0;text-align:center;top:329px;font-size:40px;line-height:48px;font-weight:800;color:#fff" data-t="mmss">${timeNow()}</div>` +
         `<div class="t" style="left:0;right:0;text-align:center;top:393px;font-size:15px;line-height:18px;font-weight:600;color:#91A5B2">Left of ${brk ? brk.min : 25} min</div>` +
         `<button class="proto-btn" data-a="go-phone">Prototype link: you’ve entered your home screen</button>` +
-        `<button class="cta" data-a="pause-more">Pause More Apps</button>` +
-        `<button class="endlink" data-a="end-early">End Break Early</button>`;
+        `<button class="cta up" data-a="pause-more">Pause More Apps</button>` +
+        `<button class="endlink up" data-a="end-early">End Break Early</button>` +
+        `<button class="endlink emer" data-a="end-confirm">Emergency Exit</button>`;
     },
 
     /* 4 Paused app moment */
@@ -188,9 +202,10 @@
       return `<h1 class="h1" style="top:52px">${esc(n)} is Paused</h1>` +
         `<div class="sub small" style="top:96px;font-weight:600"><span data-t="left">${timeNow()} min left in your Break</span></div>` +
         `<div class="breath"><i class="o"></i><i class="m"></i><i class="c"></i></div>` +
-        `<div class="sub small" style="top:406px">What pulled you here?</div>` +
-        `<div class="rows3" style="top:437px">${r('Bored')}${r('Stuck')}${r('Habit')}</div>` +
-        `<div class="rows2" style="top:494px">${r('Notification','w140')}${r('Not sure')}</div>` +
+        `<div class="t" style="left:0;right:0;text-align:center;top:399px;font-size:15px;line-height:18px;font-weight:600;color:#fff">Breathe in...Breathe out</div>` +
+        `<div class="sub small" style="top:467px">What pulled you here?</div>` +
+        `<div class="rows3" style="top:499px">${r('Bored')}${r('Stuck')}${r('Habit')}</div>` +
+        `<div class="rows2" style="top:556px">${r('Notification','w140')}${r('Not sure')}</div>` +
         `<button class="cta btn-light" data-a="study">Back to studying</button>` +
         `<button class="endlink small" data-a="end-early">End Break</button>`;
     },
@@ -232,21 +247,20 @@
     },
   };
   function doneEarlyView(s) {
-    const w = (t, c) => `<button class="chip pill-chip${c ? ' ' + c : ''}${S.why === t ? ' sel' : ''}" data-a="why" data-v="${t}">${t}</button>`;
-    const p = (t, c) => `<button class="chip pill-chip${c ? ' ' + c : ''}${S.pulled === t ? ' sel' : ''}" data-a="pulled" data-v="${t}">${t}</button>`;
-    const f = s.focused < 1 ? '<1' : s.focused;
-    return `<button class="back" data-a="home">${chev}<span>${S.why ? 'Home' : 'Back'}</span></button>` +
+    const f = (t) => `<button class="chip${S.focus === t ? ' sel' : ''}" data-a="focus" data-v="${t}">${t}</button>`;
+    const p = (t, w) => `<button class="chip pill-chip${w ? ' ' + w : ''}${S.pulled === t ? ' sel' : ''}" data-a="pulled" data-v="${t}">${t}</button>`;
+    const fo = s.focused < 1 ? '<1' : s.focused;
+    return `<button class="back" data-a="home">${chev}<span>${S.focus ? 'Home' : 'Back'}</span></button>` +
       `<h1 class="h1">Break Ended Early</h1>` +
-      `<p class="sub" style="top:135px;white-space:normal;width:330px;line-height:18.5px">You focused for ${f} of ${s.min} minutes. Every bit counts!</p>` +
-      `<div class="stat" style="left:26px"><b>${f}</b><span>min focused</span></div>` +
+      `<p class="sub" style="top:135px;white-space:normal;width:330px;line-height:18.5px">You’ve ended your Break ahead of time. ${s.left} ${plural(s.left, 'minute', 'minutes')} left.</p>` +
+      `<div class="stat" style="left:26px"><b>${fo}</b><span>min focused</span></div>` +
       `<div class="stat" style="left:141px"><b>${s.tries}</b><span>${plural(s.tries, 'try to use<br>paused app', 'tries to use<br>paused apps')}</span></div>` +
-      `<div class="stat" style="left:257px"><b>${s.left}</b><span>min left<br>in your Break</span></div>` +
-      `<p class="sub" style="top:311px">Why did you end early?</p>` +
-      `<div class="rows3 light" style="top:332px">${w('Emergency')}${w('Tired')}${w('Finished')}</div>` +
-      `<div class="rows2 light" style="top:389px">${w('Need a break', 'w140')}${w('Other')}</div>` +
-      `<p class="sub" style="top:461px">What pulled you away?</p>` +
-      `<div class="rows3 light" style="top:490px">${p('Bored')}${p('Stuck')}${p('Habit')}</div>` +
-      `<div class="rows2 light" style="top:547px">${p('Notification', 'w140')}${p('Not sure')}</div>` +
+      `<div class="stat" style="left:257px"><b>${s.longest}</b><span>min longest<br>stretch!</span></div>` +
+      `<p class="sub" style="top:311px">How was your focus?</p>` +
+      `<div class="durs focus" style="top:332px;width:350px">${f('Poor')}${f('Good')}${f('Great')}${f('Amazing')}</div>` +
+      `<p class="sub" style="top:397px">What pulled you away?</p>` +
+      `<div class="rows3 light" style="top:437px">${p('Bored')}${p('Stuck')}${p('Habit')}</div>` +
+      `<div class="rows2 light" style="top:494px">${p('Notification', 'w140')}${p('Not sure')}</div>` +
       `<button class="cta" data-a="home">Done</button>`;
   }
   const DARK = new Set(['break', 'paused']);
@@ -264,8 +278,9 @@
     return `<div class="sheet" style="height:279px"><div class="grab" style="top:14px"></div>` +
       `<h2 style="top:40px">Ending Early?</h2>` +
       `<p class="sub" style="top:89px;left:26px;font-weight:500"><span data-t="early">You have ${timeNow()} min left. Just a little longer!</span></p>` +
-      `<button class="s-primary" data-a="sheet-close" style="top:124px">Back to Break</button>` +
-      `<button class="s-secondary" data-a="end-confirm" style="top:181px">End Break</button></div>`;
+      `<button class="s-primary fill" data-a="sheet-close" style="top:124px">Back to Break</button>` +
+      `<button class="s-secondary" data-a="end-confirm" style="top:181px">End Break</button>` +
+      `<button class="s-link" data-a="end-confirm" style="top:232px">Emergency Exit</button></div>`;
   }
   function openSheet(kind) {
     S.sheet = kind;
@@ -313,25 +328,33 @@
 
   function startBreak(min, apps, custom) {
     const now = Date.now();
-    brk = { start: now, end: now + min * 60000, min, apps: [...apps], custom: custom || '', tries: 0 };
+    brk = { start: now, end: now + min * 60000, min, apps: [...apps], custom: custom || '', tries: 0, marks: [] };
     S.focus = null; S.pulled = null; S.pausedApp = null;
     persist();
     show('break');
     toast('Try it: swipe up from the bottom to go to your home screen', 4200, true);
   }
 
+  function longestStretch(endAt) {
+    const pts = [brk.start, ...(brk.marks || []), endAt].sort((a, b) => a - b);
+    let best = 0;
+    for (let i = 1; i < pts.length; i++) best = Math.max(best, pts[i] - pts[i - 1]);
+    return Math.floor(best / 60000);
+  }
+
   function finishBreak(early) {
     if (!brk) return;
     const min = brk.min, tries = brk.tries;
     if (early) {
-      const doneMs = Math.min(brk.min * 60000, virtualNow() - brk.start);
+      const nowV = Math.min(brk.end, virtualNow());
+      const doneMs = Math.min(brk.min * 60000, nowV - brk.start);
       const leftMs = Math.max(0, brk.end - virtualNow());
-      S.summary = { early: true, min, tries, focused: Math.floor(doneMs / 60000), left: Math.ceil(leftMs / 60000) };
+      S.summary = { early: true, min, tries, focused: Math.floor(doneMs / 60000), left: Math.ceil(leftMs / 60000), longest: longestStretch(nowV) };
     } else {
-      S.summary = { min, tries, longest: Math.max(1, Math.round((min * 22) / 25)) };
+      S.summary = { min, tries, longest: Math.max(1, longestStretch(brk.end)) };
     }
-    S.why = null;
     S.last = { when: 'Today', min, tries, apps: brk.apps.slice(), custom: brk.custom };
+    S.used = true;
     brk = null; S.focus = null; S.pulled = null;
     persist();
     closeHomeScreen(true);
@@ -434,6 +457,29 @@
       if (set.has(k)) set.delete(k); else set.add(k);
       btn.classList.toggle('sel', set.has(k));
       if (ctx !== 'more') persist();
+    },
+    tog(row) {
+      const k = row.dataset.k;
+      const tg = $('.tg', row), lbl = $('.tl', row);
+      const apply = () => {
+        const on = S.paused.has(k);
+        tg.classList.toggle('on', on);
+        $('i', tg).textContent = on ? 'Paused' : 'Open';
+        persist();
+      };
+      if (k === 'other' && !S.custom) {
+        editChip(lbl, {
+          placeholder: 'App name', value: '', max: 24, cap: 'words',
+          commit(v, b) {
+            b.textContent = 'Other';
+            if (v) { S.custom = v; S.paused.add('other'); b.textContent = v; }
+            apply();
+          },
+        });
+        return;
+      }
+      if (S.paused.has(k)) S.paused.delete(k); else S.paused.add(k);
+      apply();
     },
     dur(btn) {
       const v = btn.dataset.v;
@@ -602,6 +648,7 @@
   function openPausedApp(it) {
     if (!brk) return;
     brk.tries += 1;
+    (brk.marks = brk.marks || []).push(Math.min(virtualNow(), brk.end));
     persist();
     S.pausedApp = { name: it.label };
     S.pulled = null;

@@ -219,3 +219,19 @@ html.device #home .status{display:flex;position:absolute;left:0;right:0;top:0;he
 
 .exit{position:absolute;left:34px;top:14px;height:28px;padding:0 12px 0 10px;border-radius:14px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--link);background:#fff;border:1px solid var(--light);z-index:5}
 .dark .exit{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#C9DDEB}
+
+/* ---- iteration: toggle rows, new-user home, break/paused/sheet tweaks ---- */
+.bars.empty{align-items:flex-end}
+.bars.empty i{height:10px;border-radius:5px;background:var(--light)}
+.trow{position:absolute;left:26px;width:337px;height:52px;border-radius:14px;background:#fff;border:1px solid var(--line);cursor:pointer}
+.trow .tl{position:absolute;left:0;width:164px;top:0;height:50px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:var(--gray)}
+.trow .tl input{width:130px;height:30px;text-align:center;font-size:16px;font-weight:600;color:var(--sel-text)}
+.tg{position:absolute;left:203px;top:12px;width:128px;height:26px;border-radius:13px;background:var(--light);border:1px solid #7B888F;box-sizing:border-box}
+.tg i{position:absolute;left:-1px;top:-1px;width:70px;height:26px;border-radius:13px;background:#A5C5D4;border:1px solid #6F7F89;box-sizing:border-box;font-style:normal;font-size:15px;font-weight:600;line-height:24px;text-align:center;color:var(--accent);transition:left .18s}
+.tg.on i{left:57px}
+.cta.btn-soft,.dark .cta.btn-soft{background:var(--disabled);color:var(--accent)}
+.dark .cta.up{bottom:107px;left:24px;width:337px}
+.endlink.up{bottom:55px}
+.endlink.emer{bottom:12px;font-size:15px;font-weight:600;color:var(--dgray)}
+.s-primary.fill{background:var(--accent);color:#fff}
+.s-link{position:absolute;left:26px;width:336px;height:36px;font-size:15px;font-weight:600;color:var(--gray)}
